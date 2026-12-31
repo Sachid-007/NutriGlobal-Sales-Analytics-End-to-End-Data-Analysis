@@ -2,7 +2,7 @@
 
 # Project Background
 
-> **💡 This project is based on a fictional company using a real public dataset from Kaggle.**
+> **💡 This project is based on a fictional company using a publicly available dataset from Kaggle.**
 
 NutriGlobal is a global health and wellness company specializing in nutritional supplements and wellness products, selling through online marketplaces across multiple countries.
 
@@ -48,11 +48,11 @@ The SQL queries used to inspect and perform data quality checks can be found [he
 
 # Executive Summary
 
-This analysis examines NutriGlobal's historical sales performance from **2020 to 2025** to identify the products, sales channels, and markets contributing most to overall business performance.
+This analysis examines NutriGlobal's historical sales performance from **January 6, 2020 to March 31, 2025** to identify the products, sales channels, and markets contributing most to overall business performance.
 
-Overall, NutriGlobal generated **$22.91M** in revenue from **658,478 units sold**, while maintaining a low **1.02% unit return rate** and an **average revenue per product-week of $5,227**. Full-year revenue remained relatively stable from 2020 through 2024.
+Overall, NutriGlobal generated **$22.91M** in revenue from **658,478 units sold**, with a **1.02% unit return rate** and an **average revenue per product-week of $5,227**. Full-year revenue remained relatively stable from 2020 through 2024.
 
-Among product categories, **Vitamins** and **Minerals** generated the highest revenue, together contributing more than one-third of total sales. From a geographic perspective, **Canada** emerged as the strongest-performing market, while **iHerb** was the leading sales platform by revenue, outperforming both Amazon and Walmart.
+Among product categories, **Vitamins** and **Minerals** generated the highest revenue, together contributing more than one-third of total sales. From a geographic perspective, **Canada** recorded the highest total revenue, while **iHerb** led total platform revenue. These rankings should be interpreted alongside observation counts and normalized measures.
 
 The dashboard below is the original snapshot. Its AOV label and quarter comparison are superseded by the corrected SQL definitions; Tableau workbook updates are pending.
 
@@ -62,7 +62,7 @@ The remainder of this report explores these findings in greater detail, highligh
 
 # Insights Deep Dive
 
-The following sections explore the key drivers of NutriGlobal's sales performance, focusing on product categories, geographic markets, sales platforms, and long-term sales trends. Each insight is supported by SQL analysis and visualized within the Tableau dashboard.
+The following sections explore the key drivers of NutriGlobal's sales performance, focusing on product categories, geographic markets, sales platforms, and long-term sales trends. The insights below are supported by the SQL reporting views and the executed Python notebook.
 
 ### Product Performance
 
@@ -93,7 +93,7 @@ Monthly sales remained relatively stable throughout the analysis period, with re
 
 Monthly totals reflect four or five weekly observation dates. May 2023 recorded $450,801 over five weeks; June recorded $377,007 over four weeks, but weekly revenue rose from $90,160 to $94,252. For quarterly seasonality, compare 2020–2024 only and normalize by observed weeks ($83.2K–$84.5K per week). Q1 2025 remains included in historical totals, not full-year YoY comparisons.
 
-![Monthly Sales trend](Images/output6.png)
+![Average weekly revenue by month](Images/output6.png)
 
    ### Top Products
 
@@ -162,8 +162,23 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-3. Set the environment variable `DB_PASSWORD` locally (never commit it); optional variables are `DB_USER`, `DB_HOST`, `DB_PORT`, and `DB_NAME`. Defaults are postgres, localhost, 5432 and nutriglobal. Launch JupyterLab from the same environment and run [the notebook](notebooks/nutriglobal_analysis.ipynb) from top to bottom. Existing database installations should use a fresh database or explicitly migrate the renamed views. Notebook outputs have been cleared pending a local rerun.
-4. Tableau Public workbook updates require editing the original workbook: use the revised reporting views or equivalent calculations, label the KPI Average Revenue per Product-Week and Unit Return Rate, restrict seasonal comparison to complete years, and use weekly-normalized measures. The historical dashboard screenshot is retained as a reference.
+3. Set the environment variable `DB_PASSWORD` locally (never commit it); optional variables are `DB_USER`, `DB_HOST`, `DB_PORT`, and `DB_NAME`. Defaults are postgres, localhost, 5432 and nutriglobal. Launch JupyterLab from the same environment and run [the notebook](notebooks/nutriglobal_analysis.ipynb) from top to bottom. Existing database installations should use a fresh database or explicitly migrate the renamed views. The committed notebook includes verified outputs from the automated execution described below.
+4. Tableau Public workbook updates require editing the original workbook: use the revised reporting views or equivalent calculations, label the KPI Average Revenue per Product-Week and Unit Return Rate, restrict seasonal comparison to complete years, and use weekly-normalized measures. The historical dashboard screenshot is retained as a reference until the revised Tableau workbook is republished.
+
+## Validation
+
+All five SQL scripts and all notebook code cells were successfully executed on PostgreSQL 16 and Python 3.12 in [GitHub Actions](https://github.com/Sachid-007/NutriGlobal-Sales-Analytics-End-to-End-Data-Analysis/actions/runs/52896134611). The validation uses a [pinned public dataset copy](https://github.com/sanjyay/whey-protein-demand-forecasting/blob/5e8a1207f507329987b4c87ec041c1d55e6e2543/data/Supplement_Sales_Weekly_Expanded.csv) whose row count, revenue, units and returns match the original analysis. The original Kaggle download was not independently byte-compared. The automated run checks key totals, time coverage and executes the notebook; the corrected notebook outputs and EDA figures are committed.
+
+## Repository structure
+
+```text
+sql/                  Schema, quality checks, cleaning, analysis, views
+notebooks/            Executed Python EDA notebook
+Images/               Schema, EDA figures and historical dashboard image
+.github/workflows/    SQL and notebook validation
+requirements.txt      Python dependencies
+README.md             Case study and setup instructions
+```
 
 # Tools Used
 
