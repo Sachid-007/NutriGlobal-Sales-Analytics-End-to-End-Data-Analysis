@@ -18,7 +18,7 @@ This analysis focuses on the following key business areas:
 - **Geographic Performance:** Analyze revenue across the USA, UK, and Canada.
 - **Sales Trends:** Examine monthly and quarterly sales patterns to identify business trends.
 
-  The original interactive Tableau dashboard can be viewed here (KPI and quarter corrections pending).
+  The interactive Tableau dashboard can be viewed here.
 
 > 🔗 **Tableau Public Dashboard:** *([here](https://public.tableau.com/app/profile/sachidananda.swain6437/viz/NutriGlobalSalesDashboard/GlobalNutritionSalesDashboard?publish=yes))*
 
@@ -54,9 +54,9 @@ Overall, NutriGlobal generated **$22.91M** in revenue from **658,478 units sold*
 
 Among product categories, **Vitamins** and **Minerals** generated the highest revenue, together contributing more than one-third of total sales. From a geographic perspective, **Canada** recorded the highest total revenue, while **iHerb** led total platform revenue. These rankings should be interpreted alongside observation counts and normalized measures.
 
-The dashboard below is the original snapshot. Its AOV label and quarter comparison are superseded by the corrected SQL definitions; Tableau workbook updates are pending.
+The dashboard below covers January 2020–March 2025. The quarterly heatmap is restricted to 2020–2024: cell labels show total recorded revenue and colour represents average weekly revenue. The monthly line shows total monthly revenue, with average weekly revenue available in the tooltip.
 
-![Original NutriGlobal dashboard (prior to KPI corrections)](Images/dashboard%20for%20nutriglob.png)
+![NutriGlobal Sales Dashboard — January 2020 to March 2025](Images/dashboard%20for%20nutriglob.png)
 
 The remainder of this report explores these findings in greater detail, highlighting performance across products, markets, sales platforms, and time to identify opportunities for continued business growth.
 
@@ -163,7 +163,7 @@ python -m pip install -r requirements.txt
 ```
 
 3. Set the environment variable `DB_PASSWORD` locally (never commit it); optional variables are `DB_USER`, `DB_HOST`, `DB_PORT`, and `DB_NAME`. Defaults are postgres, localhost, 5432 and nutriglobal. Launch JupyterLab from the same environment and run [the notebook](notebooks/nutriglobal_analysis.ipynb) from top to bottom. Existing database installations should use a fresh database or explicitly migrate the renamed views. The committed notebook includes verified outputs from the automated execution described below.
-4. Tableau Public workbook updates require editing the original workbook: use the revised reporting views or equivalent calculations, label the KPI Average Revenue per Product-Week and Unit Return Rate, restrict seasonal comparison to complete years, and use weekly-normalized measures. The historical dashboard screenshot is retained as a reference until the revised Tableau workbook is republished.
+4. To reproduce the Tableau dashboard, connect Tableau to the cleaned product-week data. Use `AVG([Revenue])` for Average Revenue per Product-Week and `SUM([Units Returned]) / SUM([Units Sold])` for Unit Return Rate (percentage format). For the quarterly heatmap, restrict the year context filter to 2020–2024 on that worksheet only; show `SUM([Revenue])` as labels and `SUM([Revenue]) / MIN({ FIXED DATEPART('quarter', [Date]) : COUNTD([Date]) })` as colour. For the monthly chart, retain all dates, plot monthly `SUM([Revenue])`, and include `SUM([Revenue]) / COUNTD([Date])` in the tooltip. These calculations are equivalent to the corresponding SQL metrics at the displayed grain. The published workbook is linked above; the editable workbook is not included in this repository.
 
 ## Validation
 
@@ -174,7 +174,7 @@ All five SQL scripts and all notebook code cells were successfully executed on P
 ```text
 sql/                  Schema, quality checks, cleaning, analysis, views
 notebooks/            Executed Python EDA notebook
-Images/               Schema, EDA figures and historical dashboard image
+Images/               Schema, EDA figures and published dashboard image
 .github/workflows/    SQL and notebook validation
 requirements.txt      Python dependencies
 README.md             Case study and setup instructions
