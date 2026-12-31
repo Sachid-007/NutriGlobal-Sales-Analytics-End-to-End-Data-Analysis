@@ -140,34 +140,6 @@ Throughout this analysis, the following assumptions and limitations should be co
 
 The data has 16 products and 274 weekly dates (4,384 product-week observations). Each observation has a country and platform; this is not a complete product × country × platform panel. Orders, customers, costs, inventory and causal promotion effects are not measured. Recorded revenue equals price × units sold in the matching dataset; whether price already reflects discount is unconfirmed. Do not subtract discount again without a source definition.
 
-## Reproduce locally
-
-1. Install PostgreSQL and Python. Download the CSV from the Kaggle source above; its columns must match the schema order.
-2. Create a fresh database called `nutriglobal`. From the repository root run the following in a terminal (replace the CSV path):
-
-```sh
-psql -U postgres -d nutriglobal -v ON_ERROR_STOP=1 -f sql/01_schema.sql
-psql -U postgres -d nutriglobal -v ON_ERROR_STOP=1 -c "\\copy raw_supplement_sales FROM '/path/to/Supplement_Sales_Weekly_Expanded.csv' WITH (FORMAT csv, HEADER true)"
-psql -U postgres -d nutriglobal -v ON_ERROR_STOP=1 -f sql/02_data_quality_checks.sql
-```
-
-Review quality-check results before continuing (expected 4,384 rows, no invalid required values or duplicate product-weeks, and no price × units revenue mismatches). The discounted-formula mismatch count is diagnostic, not a failing check.
-
-```sh
-psql -U postgres -d nutriglobal -v ON_ERROR_STOP=1 -f sql/03_data_cleaning.sql
-psql -U postgres -d nutriglobal -v ON_ERROR_STOP=1 -f sql/04_business_questions.sql
-psql -U postgres -d nutriglobal -v ON_ERROR_STOP=1 -f sql/05_reporting_views.sql
-python -m venv .venv
-# Activate the virtual environment for your operating system.
-python -m pip install -r requirements.txt
-```
-
-3. Set the environment variable `DB_PASSWORD` locally (never commit it); optional variables are `DB_USER`, `DB_HOST`, `DB_PORT`, and `DB_NAME`. Defaults are postgres, localhost, 5432 and nutriglobal. Launch JupyterLab from the same environment and run [the notebook](notebooks/nutriglobal_analysis.ipynb) from top to bottom. Existing database installations should use a fresh database or explicitly migrate the renamed views. The committed notebook includes verified outputs from the automated execution described below.
-4. To reproduce the Tableau dashboard, connect Tableau to the cleaned product-week data. Use `AVG([Revenue])` for Average Revenue per Product-Week and `SUM([Units Returned]) / SUM([Units Sold])` for Unit Return Rate (percentage format). For the quarterly heatmap, restrict the year context filter to 2020–2024 on that worksheet only; show `SUM([Revenue])` as labels and `SUM([Revenue]) / MIN({ FIXED DATEPART('quarter', [Date]) : COUNTD([Date]) })` as colour. For the monthly chart, retain all dates, plot monthly `SUM([Revenue])`, and include `SUM([Revenue]) / COUNTD([Date])` in the tooltip. These calculations are equivalent to the corresponding SQL metrics at the displayed grain. The published workbook is linked above; the editable workbook is not included in this repository.
-
-## Validation
-
-All five SQL scripts and all notebook code cells were successfully executed on PostgreSQL 16 and Python 3.12 in [GitHub Actions](https://github.com/Sachid-007/NutriGlobal-Sales-Analytics-End-to-End-Data-Analysis/actions/runs/52896134611). The validation uses a [pinned public dataset copy](https://github.com/sanjyay/whey-protein-demand-forecasting/blob/5e8a1207f507329987b4c87ec041c1d55e6e2543/data/Supplement_Sales_Weekly_Expanded.csv) whose row count, revenue, units and returns match the original analysis. The original Kaggle download was not independently byte-compared. The automated run checks key totals, time coverage and executes the notebook; the corrected notebook outputs and EDA figures are committed.
 
 ## Repository structure
 
