@@ -1,0 +1,42 @@
+name: Publish verified notebook outputs
+on:
+  push:
+    branches: [fix/portfolio-accuracy]
+    paths: ['.github/workflows/publish-verified-notebook.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/fix/portfolio-accuracy'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: executed-notebook
+          run-id: 52896134611
+          github-token: ${{ github.token }}
+          path: /tmp/nutri-output
+      - name: Verify and publish the exact executed artifact
+        run: |
+          echo '79cee6487e366c5aa15195e1c4fea8da937edd534d846c5e9aa7fa84b97013d8  /tmp/nutri-output/nutriglobal_analysis.executed.ipynb' | sha256sum -c -
+          python - <<'PY'
+          import json, pathlib, base64
+          src = pathlib.Path('/tmp/nutri-output/nutriglobal_analysis.executed.ipynb').read_bytes()
+          nb = json.loads(src)
+          assert len(nb['cells']) == 70
+          assert all(c.get('execution_count') is not None for c in nb['cells'] if c['cell_type'] == 'code')
+          assert not any(o['output_type'] == 'error' for c in nb['cells'] for o in c.get('outputs', []))
+          pathlib.Path('notebooks/nutriglobal_analysis.ipynb').write_bytes(src)
+          plots = [o['data']['image/png'] for c in nb['cells'] for o in c.get('outputs', []) if 'image/png' in o.get('data', {})]
+          assert len(plots) == 13
+          for i, plot in enumerate(plots, 1):
+              name = 'output.png' if i == 1 else f'output{i}.png'
+              pathlib.Path('Images', name).write_bytes(base64.b64decode(plot))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add notebooks/nutriglobal_analysis.ipynb Images/output*.png
+          git commit -m 'Publish verified notebook and corrected EDA charts'
+          git push origin HEAD:refs/heads/fix/portfolio-accuracy
