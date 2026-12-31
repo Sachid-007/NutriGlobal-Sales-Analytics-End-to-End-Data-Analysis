@@ -1,0 +1,73 @@
+name: Validate sales analysis
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['sql/**', 'notebooks/**', 'requirements.txt', '.github/workflows/validate.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-local-only
+          POSTGRES_DB: nutriglobal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: nutriglobal
+      PGPASSWORD: ci-local-only
+      DB_PASSWORD: ci-local-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch matching public dataset copy for validation only
+        run: |
+          curl -fsSL 'https://raw.githubusercontent.com/sanjyay/whey-protein-demand-forecasting/5e8a1207f507329987b4c87ec041c1d55e6e2543/data/Supplement_Sales_Weekly_Expanded.csv' -o /tmp/nutrition.csv
+      - name: Run all SQL scripts
+        run: |
+          psql -v ON_ERROR_STOP=1 -f sql/01_schema.sql
+          psql -v ON_ERROR_STOP=1 -c "\\copy raw_supplement_sales FROM '/tmp/nutrition.csv' WITH (FORMAT csv, HEADER true)"
+          for script in sql/0{2,3,4,5}_*.sql; do
+            psql -v ON_ERROR_STOP=1 -f "$script"
+          done
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM vw_sales_overview
+              WHERE total_revenue = 22913280.45
+                AND total_units_sold = 658478
+                AND total_units_returned = 6714
+                AND observation_count = 4384
+                AND avg_revenue_per_record = 5226.57
+                AND unit_return_rate_pct = 1.02
+            ) THEN RAISE EXCEPTION 'Unexpected overview metrics'; END IF;
+            IF (SELECT COUNT(*) FROM vw_monthly_sales_trend) <> 63
+              OR (SELECT SUM(observed_weeks) FROM vw_monthly_sales_trend) <> 274
+              OR (SELECT COUNT(*) FROM vw_quarterly_platform_performance) <> 12
+              OR (SELECT SUM(total_revenue) FROM vw_quarterly_platform_performance) <> 21890688.04
+            THEN RAISE EXCEPTION 'Unexpected time coverage'; END IF;
+          END $$;
+          SQL
+      - name: Execute notebook
+        run: |
+          python -m pip install -r requirements.txt
+          jupyter nbconvert --to notebook --execute notebooks/nutriglobal_analysis.ipynb --output nutriglobal_analysis.executed.ipynb --ExecutePreprocessor.timeout=180
+      - uses: actions/upload-artifact@v4
+        with:
+          name: executed-notebook
+          path: notebooks/nutriglobal_analysis.executed.ipynb

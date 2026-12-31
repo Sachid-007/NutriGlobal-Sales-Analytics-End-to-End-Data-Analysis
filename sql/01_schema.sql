@@ -1,10 +1,7 @@
-
---NutriGlobal Sales Analysis
- --Script 1: Database Schema, Table creation & Data Import
-
-
-
-
+-- NutriGlobal Sales Analysis
+-- 01: Raw staging table. Run against a fresh PostgreSQL database.
+-- Import the Kaggle CSV after this script (see README setup instructions).
+-- The CSV column order matches the table below.
 
 CREATE TABLE raw_supplement_sales (
     date DATE,
@@ -18,4 +15,3 @@ CREATE TABLE raw_supplement_sales (
     location TEXT,
     platform TEXT
 );
-
