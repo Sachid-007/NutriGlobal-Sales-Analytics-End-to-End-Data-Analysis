@@ -1,8 +1,9 @@
 name: Validate sales analysis
 on:
-  push:
-    branches: [fix/portfolio-accuracy]
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['sql/**', 'notebooks/**', 'requirements.txt', '.github/workflows/validate.yml']
 permissions:
   contents: read
 jobs:
